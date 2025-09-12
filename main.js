@@ -40,7 +40,23 @@ class HindiSuggestionPopup extends EditorSuggest {
       return true;
     });
 
+    this.scope.register([], "Tab", (evt) => {
+      if (!this.plugin.isHindiMode || !this.isOpen) return false;
+      evt.preventDefault();
+      this.selectedIndex = (this.selectedIndex + 1) % this.currentSuggestions.length;
+      this.updateSelection();
+      return true;
+    });
+
     this.scope.register([], "ArrowUp", (evt) => {
+      if (!this.plugin.isHindiMode || !this.isOpen) return false;
+      evt.preventDefault();
+      this.selectedIndex = (this.selectedIndex - 1 + this.currentSuggestions.length) % this.currentSuggestions.length;
+      this.updateSelection();
+      return true;
+    });
+
+    this.scope.register([], "Shift+Tab", (evt) => {
       if (!this.plugin.isHindiMode || !this.isOpen) return false;
       evt.preventDefault();
       this.selectedIndex = (this.selectedIndex - 1 + this.currentSuggestions.length) % this.currentSuggestions.length;
