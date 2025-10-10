@@ -10,6 +10,7 @@ const { Plugin, Editor, Notice, EditorSuggest, TFile, requestUrl } = require('ob
 
 const API_URL = "https://www.google.com/inputtools/request";
 
+
 // The suggestion popup class
 class HindiSuggestionPopup extends EditorSuggest {
   constructor(app, plugin) {
@@ -17,6 +18,7 @@ class HindiSuggestionPopup extends EditorSuggest {
     this.plugin = plugin;
     this.currentSuggestions = [];
     this.selectedIndex = 0;
+    this.cache = {}
 
     // Handle spacebar to select the first suggestion
     this.scope.register([], " ", (evt) => {
@@ -94,12 +96,8 @@ class HindiSuggestionPopup extends EditorSuggest {
     const textBeforeCursor = line.substring(0, cursor.ch);
     const currentWordMatch = textBeforeCursor.match(/([\w.]+)$/);
 
-    console.log(line, textBeforeCursor, currentWordMatch)
-
     if (currentWordMatch) {
       const currentWord = currentWordMatch[1];
-
-      console.log(currentWord)
 
       // Special case: show Poornviram suggestion for '.'
       if (currentWord === ".") {
@@ -112,7 +110,6 @@ class HindiSuggestionPopup extends EditorSuggest {
 
       // Basic check to see if we are typing in Roman script
       if (/^[a-zA-Z]+$/.test(currentWord) && currentWord.length > 0) {
-        console.log(currentWord)
         return {
           start: { ...cursor, ch: cursor.ch - currentWord.length },
           end: cursor,
@@ -149,6 +146,11 @@ class HindiSuggestionPopup extends EditorSuggest {
         app: 'demopage'
       });
 
+      if (this.cache[query]) {
+        console.log("Cache hit !!!")
+        return this.cache[query]
+      }
+
       const response = await requestUrl({
         url: `${API_URL}?${params.toString()}`,
         method: 'GET',
@@ -161,6 +163,7 @@ class HindiSuggestionPopup extends EditorSuggest {
         if (data[0] === "SUCCESS" && data[1] && data[1][0] && data[1][0][1]) {
           this.currentSuggestions = data[1][0][1];
           this.selectedIndex = 0;
+          this.cache[query] = this.currentSuggestions
           return this.currentSuggestions;
         }
       }
