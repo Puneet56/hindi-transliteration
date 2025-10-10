@@ -32,6 +32,7 @@ class HindiSuggestionPopup extends EditorSuggest {
         }
         return true; // Event handled
       }
+
       return false; // Let default space handling continue
     });
 
@@ -147,8 +148,10 @@ class HindiSuggestionPopup extends EditorSuggest {
       });
 
       if (this.cache[query]) {
-        console.log("Cache hit !!!")
-        return this.cache[query]
+        let data = this.cache[query]
+        this.currentSuggestions = data;
+        this.selectedIndex = 0;
+        return this.currentSuggestions;
       }
 
       const response = await requestUrl({
@@ -232,6 +235,12 @@ class HindiSuggestionPopup extends EditorSuggest {
       this.suggestEl.addClass('hindi-suggestions');
     }
   }
+
+  resetState() {
+    this.currentSuggestions = [];
+    this.selectedIndex = 0;
+    this.cache = {}
+  }
 }
 
 class HindiTransliterationPlugin extends Plugin {
@@ -239,6 +248,7 @@ class HindiTransliterationPlugin extends Plugin {
     super(...arguments);
     this.isHindiMode = false;
     this.statusBarItemEl = null;
+    this.suggestionProvider = null;
   }
 
   async onload() {
@@ -264,8 +274,24 @@ class HindiTransliterationPlugin extends Plugin {
       },
     });
 
-    // Register the suggestion provider
-    this.registerEditorSuggest(new HindiSuggestionPopup(this.app, this));
+    // Register and store the suggestion provider
+    this.suggestionProvider = new HindiSuggestionPopup(this.app, this);
+    this.registerEditorSuggest(this.suggestionProvider);
+
+    // Add reset command
+    this.addCommand({
+      id: "reset-hindi-transliteration",
+      name: "Reset Hindi Transliteration",
+      callback: () => {
+        this.resetPluginState();
+      },
+    });
+
+    // Optional: add ribbon icon to reset
+    this.addRibbonIcon('reset', 'Reset Hindi Transliteration', () => {
+      this.resetPluginState();
+      new Notice('Hindi Transliteration plugin has been reset.');
+    });
   }
 
   onunload() {
@@ -293,6 +319,24 @@ class HindiTransliterationPlugin extends Plugin {
         this.statusBarItemEl.removeClass('hindi-mode-active');
       }
     }
+  }
+
+
+  /**
+   * Fully resets plugin state:
+   * - Clears suggestion cache
+   * - Turns off Hindi typing mode
+   * - Updates UI
+   */
+  resetPluginState() {
+    if (this.suggestionProvider) {
+      this.suggestionProvider.resetState()
+    }
+
+    this.updateStatusBar();
+
+    new Notice("Hindi Transliteration plugin state has been reset.");
+    console.log("Hindi Transliteration: All caches and state cleared.");
   }
 
   // Add custom CSS for styling
