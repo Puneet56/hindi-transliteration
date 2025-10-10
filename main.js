@@ -25,7 +25,9 @@ class HindiSuggestionPopup extends EditorSuggest {
       // Check if suggestions are visible
       if (this.isOpen && this.currentSuggestions.length > 0) {
         evt.preventDefault();
-        this.selectSuggestion(this.currentSuggestions[0], evt);
+        if (this.currentSuggestions[this.selectedIndex]) {
+          this.selectSuggestion(this.currentSuggestions[this.selectedIndex], evt);
+        }
         return true; // Event handled
       }
       return false; // Let default space handling continue
@@ -90,12 +92,27 @@ class HindiSuggestionPopup extends EditorSuggest {
 
     const line = editor.getLine(cursor.line);
     const textBeforeCursor = line.substring(0, cursor.ch);
-    const currentWordMatch = textBeforeCursor.match(/(\w+)$/);
+    const currentWordMatch = textBeforeCursor.match(/([\w.]+)$/);
+
+    console.log(line, textBeforeCursor, currentWordMatch)
 
     if (currentWordMatch) {
       const currentWord = currentWordMatch[1];
+
+      console.log(currentWord)
+
+      // Special case: show Poornviram suggestion for '.'
+      if (currentWord === ".") {
+        return {
+          start: { ...cursor, ch: cursor.ch - 1 },
+          end: cursor,
+          query: ".",
+        }
+      };
+
       // Basic check to see if we are typing in Roman script
       if (/^[a-zA-Z]+$/.test(currentWord) && currentWord.length > 0) {
+        console.log(currentWord)
         return {
           start: { ...cursor, ch: cursor.ch - currentWord.length },
           end: cursor,
@@ -112,6 +129,12 @@ class HindiSuggestionPopup extends EditorSuggest {
     if (!query || query.length === 0) {
       this.currentSuggestions = [];
       return [];
+    }
+
+    if (query === ".") {
+      this.currentSuggestions = ["।"];
+      this.selectedIndex = 0;
+      return this.currentSuggestions;
     }
 
     try {
@@ -273,31 +296,32 @@ class HindiTransliterationPlugin extends Plugin {
   addStyle() {
     const style = document.createElement('style');
     style.textContent = `
-      .hindi-suggestions {
-        font-family: 'Noto Sans Devanagari', 'Arial Unicode MS', sans-serif;
-        font-size: 14px;
-      }
-      
-      .hindi-suggestions .suggestion-item {
-        padding: 6px 12px;
-        cursor: pointer;
-        border-radius: 4px;
-      }
-      
-      .hindi-suggestions .suggestion-item:hover,
-      .hindi-suggestions .suggestion-item.is-selected {
-        background-color: var(--background-modifier-hover);
-      }
-      
-      .status-bar-item.hindi-mode-active {
-        background-color: var(--interactive-accent);
-        color: var(--text-on-accent);
-        border-radius: 4px;
-        padding: 2px 6px;
-      }
-    `;
+.hindi-suggestions {
+font-family: 'Noto Sans Devanagari', 'Arial Unicode MS', sans-serif;
+font-size: 14px;
+}
+
+.hindi-suggestions .suggestion-item {
+padding: 6px 12px;
+cursor: pointer;
+border-radius: 4px;
+}
+
+.hindi-suggestions .suggestion-item:hover,
+.hindi-suggestions .suggestion-item.is-selected {
+background-color: var(--background-modifier-hover);
+}
+
+.status-bar-item.hindi-mode-active {
+background-color: var(--interactive-accent);
+color: var(--text-on-accent);
+border-radius: 4px;
+padding: 2px 6px;
+}
+`;
     document.head.appendChild(style);
   }
 }
 
 module.exports = HindiTransliterationPlugin;
+
